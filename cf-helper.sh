@@ -235,7 +235,7 @@ download_file() {
         return 1
     fi
 
-    if ! mv -f "$tmp_file" "$destination"; then
+    if [[ -d "$destination" ]] || ! mv -f "$tmp_file" "$destination"; then
         echo "错误：无法将下载结果写入 '$destination'。" >&2
         rm -f "$tmp_file"
         DOWNLOAD_TMP=""
@@ -275,6 +275,11 @@ fi
 # 3. 根据架构类型处理二进制文件
 if [[ "$KNOWN_PLATFORM" == true ]]; then
     if [[ ! -f "$CLOUDFLARED_BINARY" || ! -s "$CLOUDFLARED_BINARY" ]]; then
+        # mv 会把文件移入同名目录，而不是替换目录。下载前先检查，安装时再确认。
+        if [[ -d "$CLOUDFLARED_BINARY" ]]; then
+            echo "错误：目标路径是目录：$CLOUDFLARED_BINARY" >&2
+            exit 1
+        fi
         echo "提示：为 '$OS/$ARCH' 设计的二进制文件不存在：$(basename "$CLOUDFLARED_BINARY")"
         if ! IFS= read -r -p "是否要自动从 GitHub 下载最新版本？ (y/n): " choice; then
             # read 在输入末尾缺少换行符（如通过管道传入）时也会返回非零，
@@ -308,7 +313,7 @@ if [[ "$KNOWN_PLATFORM" == true ]]; then
                     echo "错误：下载的 macOS cloudflared 压缩包格式无效。" >&2
                     exit 1
                 fi
-                if ! chmod +x "$EXTRACT_DIR/cloudflared" || \
+                if [[ -d "$CLOUDFLARED_BINARY" ]] || ! chmod +x "$EXTRACT_DIR/cloudflared" || \
                     ! mv -f "$EXTRACT_DIR/cloudflared" "$CLOUDFLARED_BINARY"; then
                     echo "错误：无法安装下载的 cloudflared 文件到 '$CLOUDFLARED_BINARY'。" >&2
                     exit 1
