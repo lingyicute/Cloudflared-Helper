@@ -542,6 +542,8 @@ while true; do
                 exit 1
             fi
         fi
+        # CRLF 输入的空行经 read 后还剩一个回车。
+        PORT=${PORT%$'\r'}
         PORT=${PORT:-$DEFAULT_PORT}
     fi
 
